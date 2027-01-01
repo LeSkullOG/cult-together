@@ -1,0 +1,16 @@
+{
+  "CheckedUtc": "2027-01-01T23:16:48.5190793Z",
+  "SharedCrusades": "0.1.2",
+  "GameVersion": "1.5.26.1060",
+  "CompanionSHA256": "6CD92E5E969E7A3391B1C7771E8369FCA2732B36AAABD803E8B8F7BE183637B6",
+  "PluginUnloadEvents": 0,
+  "BepInExErrors": 0,
+  "ReachedMainMenu": true,
+  "SoloReturnConfirmed": true,
+  "CouchReturnConfirmed": true,
+  "PreviousSoloReturnVerifiedVersion": "0.1.1",
+  "CouchWorkaroundConfirmed": "Remove Player 2 temporarily, return with 0.1.1 solo correction, then rejoin at cult",
+  "MultiplayerTested": false,
+  "OfflineChecks": 98,
+  "LiveConfirmation": "Player confirmed solo and two-player couch-co-op return to cult with companion 0.1.2; diagnostic log includes both exit-driver paths."
+}

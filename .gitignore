@@ -1,0 +1,16 @@
+# Only project source and documentation belong in this repository.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/FriendInstaller/
+!/SharedCrusades/
+!/SharedCrusades.Tests/
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+**/self-test-results.json
+/FriendInstaller/payload.zip
+/FriendInstaller/bundle.json
+/FriendInstaller/NOTICES.txt

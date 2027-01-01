@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Flock.SharedCrusades</AssemblyName>
+    <Version>0.1.2</Version>
+    <GameManagedDir Condition="'$(GameManagedDir)' == ''">M:\Steam\steamapps\common\Cult of the Lamb\Cult Of The Lamb_Data\Managed</GameManagedDir>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Reference Include="$(GameManagedDir)\*.dll" Exclude="$(GameManagedDir)\mscorlib.dll;$(GameManagedDir)\System*.dll;$(GameManagedDir)\netstandard.dll;$(GameManagedDir)\Microsoft*.dll;$(GameManagedDir)\Mono*.dll">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Flock"><HintPath>..\Flock\BepInEx\plugins\Flock\Flock.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>..\BepInEx\BepInEx\core\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>..\BepInEx\BepInEx\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="RequireGame" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(GameManagedDir)\Assembly-CSharp.dll')" Text="Set GameManagedDir to the game's Cult Of The Lamb_Data/Managed directory." />
+  </Target>
+</Project>
