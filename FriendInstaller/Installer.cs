@@ -33,7 +33,7 @@ internal sealed class InstallResult
     public int SaveFilesBackedUp { get; set; }
 }
 
-internal static class Installer
+internal static partial class Installer
 {
     internal const string Executable = "Cult Of The Lamb.exe";
     internal const string AssemblyPath = @"Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll";
@@ -157,12 +157,16 @@ internal static class Installer
         string executableHash = Hash(Path.Combine(game, Executable));
         string parent = backupParent ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlockCoopSetup", "Backups");
         string backup = Path.Combine(parent, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+        string ownershipPath = Target(game, OwnershipName);
+        CheckParents(game, ownershipPath);
+        Ownership ownership = ReadOwnership(game);
         Directory.CreateDirectory(backup);
         string saves = savesOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"AppData\LocalLow\Massive Monster\Cult Of The Lamb\saves");
         progress("Backing up saves and existing mod files...");
         int saveCount = BackupTree(saves, Path.Combine(backup, "saves"));
         var targets = info.Files.Select(file => new Change { Relative = file.Path, File = Target(game, file.Path), Existed = File.Exists(Target(game, file.Path)) }).ToList();
         targets.Add(new Change { Relative = "BepInEx/config/BepInEx.cfg", File = configPath, Existed = File.Exists(configPath) });
+        targets.Add(new Change { Relative = OwnershipName, File = ownershipPath, Existed = File.Exists(ownershipPath) });
         foreach (Change change in targets)
         {
             if (Directory.Exists(change.File)) throw new IOException("A folder is blocking the file: " + change.Relative);
@@ -188,13 +192,21 @@ internal static class Installer
                     if (count % 10 == 0 || count == info.Files.Count) progress("Installing mods: " + count + " / " + info.Files.Count + " files verified");
                 }
             }
-            Change configChange = targets[targets.Count - 1];
+            Change configChange = targets[targets.Count - 2];
             Directory.CreateDirectory(Path.GetDirectoryName(configPath));
             written.Add(configChange);
             File.WriteAllText(configPath, config, new UTF8Encoding(false));
             if (!File.ReadAllText(configPath).Contains("HideManagerGameObject = true")) throw new IOException("The startup fix could not be saved.");
             if (Hash(Path.Combine(game, Executable)) != executableHash) throw new IOException("The game executable changed during installation.");
             if (Machine(Path.Combine(game, "winhttp.dll")) != 0x8664) throw new IOException("The installed mod loader is not x64.");
+            var owned = new Ownership { GameFolder = game, Entries = new List<OwnedFile>() };
+            foreach (Change change in targets.Where(item => item.Relative != OwnershipName))
+            {
+                var previous = ownership?.Entries.FirstOrDefault(item => item.Path == change.Relative);
+                owned.Entries.Add(new OwnedFile { Path = change.Relative, InstalledSHA256 = Hash(change.File), PreviousFile = previous != null ? previous.PreviousFile : change.Existed ? Target(Path.Combine(backup, "existing-files"), change.Relative) : null, PreviousSHA256 = previous != null ? previous.PreviousSHA256 : change.Existed ? Hash(Target(Path.Combine(backup, "existing-files"), change.Relative)) : null });
+            }
+            written.Add(targets[targets.Count - 1]);
+            File.WriteAllText(ownershipPath, Json.Serialize(owned), new UTF8Encoding(false));
         }
         catch (Exception original)
         {

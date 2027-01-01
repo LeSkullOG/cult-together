@@ -21,14 +21,14 @@ Cult Together is an independent community package. Original projects retain thei
 
 - All included plugins load on the host PC.
 - Solo and two-player local couch co-op returns to the cult have passed live tests with companion 0.1.2.
-- The installer passes 74 automated checks covering payloads, Steam discovery, backups, repeat installation, rollback, release parsing, and update links.
+- The 0.3.0 preview passes 97 automated checks covering UI initialization, payloads, Steam discovery, backups, repair, tracked uninstall, rollback and update verification. The published 0.2.0 release passed 74 checks.
 - **Two-PC shared-crusade gameplay remains unverified.** Guest relic activation is blocked; special bosses, complex combat effects and DLC encounters need further work.
 
 Both online players need matching game/mod versions. See [companion details](SharedCrusades/README.md) and the [live test plan](SharedCrusades/TESTING.md).
 
 ## Source and builds
 
-`FriendInstaller` contains the .NET Framework 4.7.2 Windows installer. `SharedCrusades` contains the separate companion plugin; the original Flock DLL is unchanged. `SharedCrusades.Tests` contains offline packet/assembly checks.
+`FriendInstaller` contains the .NET Framework 4.7.2 Windows installer. The 0.3.0 preview uses WPF and adds setup inspection, repair, tracked uninstall and verified downloads inside the app. Its revised interface is under review; the public release remains 0.2.0. `SharedCrusades` contains the separate companion plugin; the original Flock DLL is unchanged. `SharedCrusades.Tests` contains offline packet/assembly checks.
 
 Building requires Windows, PowerShell 7, the .NET 9 SDK, a local copy of the matching Steam game, and the original dependencies. Game assemblies, decompiled game/mod code, third-party binary input folders, saves, logs, backups and generated payloads are excluded from Git.
 

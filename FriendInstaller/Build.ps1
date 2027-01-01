@@ -1,4 +1,4 @@
-param([string]$GameFolder = 'M:\Steam\steamapps\common\Cult of the Lamb')
+param([string]$GameFolder = 'M:\Steam\steamapps\common\Cult of the Lamb', [string]$SigningThumbprint, [string]$SignTool)
 $ErrorActionPreference = 'Stop'
 $workspaceDir = Split-Path -Parent $PSScriptRoot
 $entries = [System.Collections.Generic.List[object]]::new()
@@ -42,6 +42,7 @@ $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $PSScr
 & dotnet build (Join-Path $PSScriptRoot 'FriendInstaller.csproj') -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
 $built = Join-Path $PSScriptRoot 'bin\Release\net472\Cult-Together-Setup.exe'
+if ($SigningThumbprint) { & (Join-Path $PSScriptRoot 'Sign.ps1') -Thumbprint $SigningThumbprint -File $built -SignTool $SignTool }
 $dist = Join-Path $workspaceDir 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $destination = Join-Path $dist 'Cult-Together-Setup.exe'

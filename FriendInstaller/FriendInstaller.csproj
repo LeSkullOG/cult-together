@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>Cult-Together-Setup</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -17,10 +17,16 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <EmbeddedResource Include="payload.zip" LogicalName="FlockSetup.Payload.zip" />
+    <EmbeddedResource Include="Shell.xaml" LogicalName="CultTogether.Shell.xaml" />
+    <EmbeddedResource Include="Setup.ico" LogicalName="CultTogether.Icon" />
     <EmbeddedResource Include="bundle.json" LogicalName="FlockSetup.Bundle.json" />
     <EmbeddedResource Include="ThirdParty/BepInEx-LICENSE.txt" LogicalName="FlockSetup.Licenses.BepInEx.txt" />
     <EmbeddedResource Include="ThirdParty/COTL_API-README.md" LogicalName="FlockSetup.Docs.CotlApi.txt" />
