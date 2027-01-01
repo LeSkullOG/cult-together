@@ -70,8 +70,15 @@ internal sealed class ModernSetup
     internal static void ValidateUi()
     {
         var preview = new ModernSetup(true, null);
-        preview.window.Measure(new Size(1030, 790));
-        preview.window.Arrange(new Rect(0, 0, 1030, 790));
+        var root=(FrameworkElement)preview.window.Content;
+        root.Measure(new Size(1014, 751));
+        root.Arrange(new Rect(0, 0, 1014, 751));
+        root.UpdateLayout();
+        var field=preview.Get<TextBox>("Folder"); var browse=preview.Button("Browse");
+        var fieldBounds=field.TransformToAncestor(root).TransformBounds(new Rect(field.RenderSize));
+        var browseBounds=browse.TransformToAncestor(root).TransformBounds(new Rect(browse.RenderSize));
+        var tableBounds=preview.components.TransformToAncestor(root).TransformBounds(new Rect(preview.components.RenderSize));
+        if (field.ActualHeight < 41 || Math.Abs(fieldBounds.Bottom-browseBounds.Bottom)>1 || tableBounds.Top-fieldBounds.Bottom < 35) throw new InvalidOperationException("The game location controls are clipped or overlap the components section.");
         preview.window.Close();
     }
     private void Navigate(int index)
