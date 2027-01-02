@@ -23,6 +23,7 @@ internal sealed class BundleInfo
     public string GameAssemblySHA256 { get; set; }
     public string GameVersion { get; set; }
     public string CompanionSHA256 { get; set; }
+    public string SetupFingerprint { get; set; }
     public List<BundleFile> Files { get; set; }
 }
 internal sealed class InstallResult
@@ -107,6 +108,7 @@ internal static partial class Installer
         if (!info.Files.Any(file => file.Path == "winhttp.dll") ||
             !info.Files.Any(file => file.Path == "BepInEx/plugins/io.github.xhayper.COTL_API/COTL_API.dll") ||
             !info.Files.Any(file => file.Path == "BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll" && file.SHA256 == info.CompanionSHA256) ||
+            !info.Files.Any(file => file.Path == "BepInEx/plugins/CultTogetherMenuFix/CultTogether.MenuFix.dll") ||
             info.Files.Any(file => LegacyPlugins.Contains(file.Path, StringComparer.OrdinalIgnoreCase)))
             throw new InvalidDataException("Required mod components are missing.");
     }

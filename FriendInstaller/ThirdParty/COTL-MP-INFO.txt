@@ -6,6 +6,8 @@ This local test installer packages the user's supplied DLL without modifying it.
 
 Includes BepInEx 5.4.23.5 x64 and COTL API 0.3.4. The game build must match 1.5.26.1060.
 
+Also includes Cult Together Menu Fix 0.1.1, a separate local companion for restoring pause-menu interaction when the multiplayer panel closes and handling its Escape shortcut. The original multiplayer DLL remains unchanged. Both players should have this companion installed to match their mod lists.
+
 Both PCs need matching mods. Host from a loaded save at the cult using the Multiplayer menu. The guest joins from the main menu or through Steam. Start the crusade on the host.
 
 Flock and Shared Crusades must be disabled for this test. Install and Repair back up their standard plugin DLLs and remove them from loading. Uninstall restores the earlier files when their backups are intact and they have not been replaced by the user.

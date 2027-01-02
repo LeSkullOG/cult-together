@@ -6,6 +6,7 @@
 !/FriendInstaller/
 !/SharedCrusades/
 !/SharedCrusades.Tests/
+!/COTLMenuFix/
 **/bin/
 **/obj/
 **/*.user

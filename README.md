@@ -6,13 +6,14 @@ This branch prepares a local test installer for **COTL MP Steam 0.1.0** by [infe
 
 ## Local installer
 
-`dist/Cult-Together-Setup.exe` version 0.4.0 includes:
+`dist/Cult-Together-Setup.exe` version 0.4.1 includes:
 
 | Component | Version | Credit |
 | --- | --- | --- |
 | BepInEx x64 | 5.4.23.5 | Bepis / BepInEx contributors |
 | COTL API | 0.3.4 | xhayper and contributors |
 | COTL MP Steam | 0.1.0 | infernodragon0 |
+| Menu compatibility fix | 0.1.1 | Cult Together local companion |
 
 Install and Repair verify the game and payload, back up saves/replaced files, and disable standard Flock and Shared Crusades DLLs before loading the new multiplayer stack. Uninstall reverses tracked changes and can restore the prior profile. Saves and unrelated mods are kept. A changed multiplayer DLL blocks restoration of the old stack until repaired, preventing both stacks being enabled together.
 
@@ -24,7 +25,7 @@ The new mod initialized on the host PC with COTL API; Flock and Shared Crusades 
 
 **Online crusades have not yet been validated here.** Test host/guest joining, rooms, rewards, bosses, death/revival, return to cult, save/reload and disconnects using backed-up saves.
 
-The standalone EXE passes 107 fixture checks covering layout, payload hashes, Steam discovery, backups, repair, rollback, old-profile switching/restoration, changed-file preservation and verified updates. These tests leave the real game unchanged.
+The standalone EXE passes 108 fixture checks covering layout, payload hashes, Steam discovery, backups, repair, rollback, old-profile switching/restoration, changed-file preservation and verified updates. These tests leave the real game unchanged.
 
 ## Build inputs
 

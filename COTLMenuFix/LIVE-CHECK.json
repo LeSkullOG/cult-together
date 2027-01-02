@@ -1,0 +1,16 @@
+{
+  "OriginalModVersion": "0.1.0",
+  "OriginalModSHA256": "DD3BEC04E6CE9E025E6E11AD3BD2EB6EFE27E85EDDA8F056B02F1055ED00E390",
+  "GameVersion": "1.5.26.1060",
+  "LiveTestedFixVersion": "0.1.0",
+  "LiveTestedFixSHA256": "C391B2B499172E095700F8C73A882CCD395E9319858EF649749096B3C756E470",
+  "PanelCloseControlThenMouseResume": true,
+  "RepeatedOpeningAndClosing": true,
+  "GameplayResumed": true,
+  "OriginalEscapeDismissalWorked": false,
+  "StagedFixVersion": "0.1.1",
+  "StagedEscapeFallbackLiveTested": false,
+  "InstallerVersion": "0.4.1",
+  "InstallerChecks": 108,
+  "OnlineSessionTested": false
+}

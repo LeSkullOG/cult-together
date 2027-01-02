@@ -1,6 +1,8 @@
 param([string]$GameFolder = 'M:\Steam\steamapps\common\Cult of the Lamb', [string]$SigningThumbprint, [string]$SignTool)
 $ErrorActionPreference = 'Stop'
 $workspaceDir = Split-Path -Parent $PSScriptRoot
+& dotnet build (Join-Path $workspaceDir 'COTLMenuFix\COTLMenuFix.csproj') -c Release --nologo "-p:GameFolder=$GameFolder"
+if ($LASTEXITCODE -ne 0) { throw 'Menu compatibility fix build failed.' }
 $entries = [System.Collections.Generic.List[object]]::new()
 function Add-PayloadTree([string]$Source, [string]$Prefix) {
     $root = (Resolve-Path -LiteralPath $Source).Path
@@ -14,6 +16,7 @@ function Add-PayloadTree([string]$Source, [string]$Prefix) {
 Add-PayloadTree (Join-Path $workspaceDir 'dependencies\BepInEx_win_x64_5.4.23.5') ''
 Add-PayloadTree (Join-Path $workspaceDir 'xhayper\plugins\io.github.xhayper.COTL_API') 'BepInEx\plugins\io.github.xhayper.COTL_API'
 Add-PayloadTree (Join-Path $workspaceDir 'lookinto\COTL_MP_Steam') 'BepInEx\plugins\COTL_MP_Steam'
+Add-PayloadTree (Join-Path $workspaceDir 'COTLMenuFix\bin\Release\net472') 'BepInEx\plugins\CultTogetherMenuFix'
 if ($entries | Group-Object Path | Where-Object Count -gt 1) { throw 'Duplicate payload entries.' }
 Add-Type -AssemblyName System.IO.Compression
 $payloadFile = Join-Path $PSScriptRoot 'payload.zip'
@@ -37,6 +40,7 @@ $manifest = [pscustomobject]@{
     GameVersion='1.5.26.1060'
     GameAssemblySHA256=(Get-FileHash -LiteralPath (Join-Path $GameFolder 'Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll')).Hash
     CompanionSHA256=$companion.SHA256
+    SetupFingerprint=([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes((@($entries | Sort-Object Path | ForEach-Object { $_.Path + ':' + $_.SHA256 }) -join "`n")))))
     Files=@($entries | Select-Object Path,SHA256,Size)
 }
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'bundle.json') -Encoding utf8

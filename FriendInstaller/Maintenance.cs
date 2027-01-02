@@ -44,10 +44,10 @@ internal static partial class Installer
     internal static SetupReport Inspect(string gameFolder)
     {
         string game = Path.GetFullPath(gameFolder.Trim().Trim('"')).TrimEnd('\\');
-        var info = ReadInfo(); var report = new SetupReport { Compatible = true, Healthy = true, SetupId = info.GameAssemblySHA256.Substring(0, 8) + "-" + info.CompanionSHA256.Substring(0, 8) };
+        var info = ReadInfo(); var report = new SetupReport { Compatible = true, Healthy = true, SetupId = info.GameAssemblySHA256.Substring(0, 8) + "-" + (info.SetupFingerprint ?? info.CompanionSHA256).Substring(0, 8) };
         try { CheckGame(game, info); report.Rows.Add(new[] { "Game", info.GameVersion, "Compatible" }); }
         catch (Exception error) when (error is IOException || error is InvalidOperationException || error is UnauthorizedAccessException) { report.Compatible = report.Healthy = false; report.Rows.Add(new[] { "Game", info.GameVersion, "Needs attention" }); report.Detail = error.Message + "\r\n"; }
-        string[][] groups = { new[] { "BepInEx", "5.4.23.5 x64", "BepInEx/core/" }, new[] { "COTL API", "0.3.4", "BepInEx/plugins/io.github.xhayper.COTL_API/" }, new[] { "COTL MP Steam", "0.1.0", "BepInEx/plugins/COTL_MP_Steam/" } };
+        string[][] groups = { new[] { "BepInEx", "5.4.23.5 x64", "BepInEx/core/" }, new[] { "COTL API", "0.3.4", "BepInEx/plugins/io.github.xhayper.COTL_API/" }, new[] { "COTL MP Steam", "0.1.0", "BepInEx/plugins/COTL_MP_Steam/" }, new[] { "Menu compatibility", "0.1.1", "BepInEx/plugins/CultTogetherMenuFix/" } };
         foreach (var group in groups)
         {
             int missing = 0, changed = 0;
