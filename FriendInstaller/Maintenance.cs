@@ -14,11 +14,15 @@ internal sealed class OwnedFile
     public string InstalledSHA256 { get; set; }
     public string PreviousFile { get; set; }
     public string PreviousSHA256 { get; set; }
+    public bool Removed { get; set; }
 }
 internal sealed class Ownership
 {
     public string GameFolder { get; set; }
     public List<OwnedFile> Entries { get; set; }
+    public string Profile { get; set; }
+    public string PreviousRecordFile { get; set; }
+    public string PreviousRecordSHA256 { get; set; }
 }
 internal sealed class SetupReport
 {
@@ -43,7 +47,7 @@ internal static partial class Installer
         var info = ReadInfo(); var report = new SetupReport { Compatible = true, Healthy = true, SetupId = info.GameAssemblySHA256.Substring(0, 8) + "-" + info.CompanionSHA256.Substring(0, 8) };
         try { CheckGame(game, info); report.Rows.Add(new[] { "Game", info.GameVersion, "Compatible" }); }
         catch (Exception error) when (error is IOException || error is InvalidOperationException || error is UnauthorizedAccessException) { report.Compatible = report.Healthy = false; report.Rows.Add(new[] { "Game", info.GameVersion, "Needs attention" }); report.Detail = error.Message + "\r\n"; }
-        string[][] groups = { new[] { "BepInEx", "5.4.23.5 x64", "BepInEx/core/" }, new[] { "COTL API", "0.3.4", "BepInEx/plugins/io.github.xhayper.COTL_API/" }, new[] { "Flock", "0.1.33", "BepInEx/plugins/Flock/" }, new[] { "Shared Crusades", "0.1.2", "BepInEx/plugins/FlockSharedCrusades/" } };
+        string[][] groups = { new[] { "BepInEx", "5.4.23.5 x64", "BepInEx/core/" }, new[] { "COTL API", "0.3.4", "BepInEx/plugins/io.github.xhayper.COTL_API/" }, new[] { "COTL MP Steam", "0.1.0", "BepInEx/plugins/COTL_MP_Steam/" } };
         foreach (var group in groups)
         {
             int missing = 0, changed = 0;
@@ -61,6 +65,7 @@ internal static partial class Installer
         bool configured = File.Exists(config) && Regex.IsMatch(File.ReadAllText(config), @"(?mi)^\s*HideManagerGameObject\s*=\s*true\s*$");
         report.Rows.Add(new[] { "Startup setting", "Keep mods loaded", configured ? "OK" : "Needs repair" });
         if (!configured) { report.Healthy = false; report.Detail += "Startup setting is missing or disabled.\r\n"; }
+        foreach (string legacy in LegacyPlugins) if (File.Exists(Target(game, legacy))) { report.Healthy = false; report.Rows.Add(new[] { Path.GetFileName(legacy), "Conflicting plugin", "Will disable on install" }); report.Detail += "Install or Repair will back up and disable " + legacy + ".\r\n"; }
         report.Detail += "Setup ID: " + report.SetupId + "\r\nBoth PCs should use the same package and setup ID. This checks files, not live online gameplay.\r\n";
         if (Process.GetProcessesByName("Cult Of The Lamb").Length > 0) report.Detail += "The game is running. Close it before installing, repairing or uninstalling.\r\n";
         return report;
@@ -72,10 +77,11 @@ internal static partial class Installer
         var record = Json.Deserialize<Ownership>(File.ReadAllText(path));
         if (record?.Entries == null || record.Entries.Count > 1000 || !string.Equals(record.GameFolder, game, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The installation record is invalid. Keep it and its backups for recovery.");
         var allowed = new HashSet<string>(ReadInfo().Files.Select(file => file.Path), StringComparer.OrdinalIgnoreCase) { "BepInEx/config/BepInEx.cfg" };
+        foreach (string legacy in LegacyPlugins) allowed.Add(legacy);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in record.Entries)
         {
-            if (entry == null || !allowed.Contains(entry.Path) || !seen.Add(entry.Path) || !Regex.IsMatch(entry.InstalledSHA256 ?? "", "^[A-Fa-f0-9]{64}$")) throw new InvalidDataException("Unexpected file in the installation record.");
+            if (entry == null || !allowed.Contains(entry.Path) || !seen.Add(entry.Path) || (!entry.Removed && !Regex.IsMatch(entry.InstalledSHA256 ?? "", "^[A-Fa-f0-9]{64}$")) || (entry.Removed && !LegacyPlugins.Contains(entry.Path))) throw new InvalidDataException("Unexpected file in the installation record.");
             Target(game, entry.Path);
             if (entry.PreviousFile != null && !Regex.IsMatch(entry.PreviousSHA256 ?? "", "^[A-Fa-f0-9]{64}$")) throw new InvalidDataException("Invalid original-file backup record.");
         }
@@ -87,13 +93,21 @@ internal static partial class Installer
         if (checkProcess && Process.GetProcessesByName("Cult Of The Lamb").Length > 0) throw new InvalidOperationException("Close Cult of the Lamb before uninstalling.");
         if (new DirectoryInfo(game).Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Choose the actual game folder.");
         var record = ReadOwnership(game) ?? throw new InvalidOperationException("No installation record was found. Install or repair with this version first. Existing mods will be treated as pre-existing files and restored when uninstalling.");
+        if (record.Profile != ProfileId) throw new InvalidOperationException("This record belongs to the older multiplayer setup. Install this profile first, or use the matching older installer to remove it.");
+        if (record.PreviousRecordFile != null && (!File.Exists(record.PreviousRecordFile) || !string.Equals(Hash(record.PreviousRecordFile), record.PreviousRecordSHA256, StringComparison.OrdinalIgnoreCase))) throw new IOException("The previous profile record backup is missing or changed. No files were removed.");
         var result = new RemovalResult();
+        var multiplayer = record.Entries.FirstOrDefault(entry => entry.Path == "BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll");
+        if (multiplayer != null && record.Entries.Any(entry => entry.Removed))
+        {
+            string current = Target(game, multiplayer.Path);
+            if (File.Exists(current) && !string.Equals(Hash(current), multiplayer.InstalledSHA256, StringComparison.OrdinalIgnoreCase)) throw new IOException("The new multiplayer DLL changed after installation. Repair it before uninstalling so the old multiplayer plugins can be restored without leaving both stacks enabled. No files were removed.");
+        }
         var selected = new List<OwnedFile>();
         foreach (var entry in record.Entries)
         {
             string target = Target(game, entry.Path); CheckParents(game, target);
             if (Directory.Exists(target)) throw new IOException("A folder is blocking " + entry.Path);
-            if (File.Exists(target) && !string.Equals(Hash(target), entry.InstalledSHA256, StringComparison.OrdinalIgnoreCase)) { result.Skipped.Add(entry.Path); continue; }
+            if (File.Exists(target) && (entry.Removed || !string.Equals(Hash(target), entry.InstalledSHA256, StringComparison.OrdinalIgnoreCase))) { result.Skipped.Add(entry.Path); continue; }
             if (entry.PreviousFile != null && (!File.Exists(entry.PreviousFile) || !string.Equals(Hash(entry.PreviousFile), entry.PreviousSHA256, StringComparison.OrdinalIgnoreCase))) throw new IOException("The original-file backup is missing or changed: " + entry.Path + ". No files were removed.");
             selected.Add(entry);
         }
@@ -118,7 +132,7 @@ internal static partial class Installer
                 progress("Removing Cult Together changes: " + changed.Count + " / " + selected.Count);
                 testAfterChange?.Invoke(changed.Count);
             }
-            if (result.Skipped.Count == 0) File.Delete(Target(game, OwnershipName));
+            if (result.Skipped.Count == 0) { if (record.PreviousRecordFile != null) CopyVerified(record.PreviousRecordFile, Target(game, OwnershipName)); else File.Delete(Target(game, OwnershipName)); }
             else { record.Entries = record.Entries.Where(entry => result.Skipped.Contains(entry.Path)).ToList(); File.WriteAllText(Target(game, OwnershipName), Json.Serialize(record), new UTF8Encoding(false)); }
         }
         catch (Exception original)

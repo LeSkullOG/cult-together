@@ -80,6 +80,7 @@ internal static class Updates
         var baseline = new Version(current.Major, current.Minor, Math.Max(0, current.Build), Math.Max(0, current.Revision));
         if (normalized > baseline && !hasInstaller) return new UpdateResult { Message = "New release is being prepared", Detail = "The Windows installer is not available yet. Try again later." };
         bool available = normalized > baseline;
+        if (available && !(release.body ?? "").Contains("[profile:cotl-mp-steam]")) return new UpdateResult { Message = "Release uses a different multiplayer profile", Detail = "This local COTL MP Steam build only offers updates marked for its profile.", Notes = release.body ?? "", ReleaseUrl = release.html_url };
         return new UpdateResult { Available = available, ReleaseUrl = release.html_url, Message = available ? "Cult Together " + version.ToString() + " is available" : "You're up to date", Detail = available ? "Download and open the verified installer to update." : "Setup " + DisplayVersion + " · Latest: " + release.tag_name, Notes = release.body ?? "No release notes provided.", Tag = release.tag_name, DownloadUrl = installer?.browser_download_url, Digest = installer?.digest, Size = installer?.size ?? 0 };
     }
     internal static void VerifyDownload(string file, string digest, long size)

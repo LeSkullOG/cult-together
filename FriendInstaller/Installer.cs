@@ -37,6 +37,8 @@ internal static partial class Installer
 {
     internal const string Executable = "Cult Of The Lamb.exe";
     internal const string AssemblyPath = @"Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll";
+    internal const string ProfileId = "cotl-mp-steam";
+    internal static readonly string[] LegacyPlugins = { "BepInEx/plugins/Flock/Flock.dll", "BepInEx/plugins/FlockSharedCrusades/Flock.SharedCrusades.dll" };
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 };
 
     internal static BundleInfo ReadInfo()
@@ -103,9 +105,9 @@ internal static partial class Installer
             }
         }
         if (!info.Files.Any(file => file.Path == "winhttp.dll") ||
-            !info.Files.Any(file => file.Path == "BepInEx/plugins/Flock/Flock.dll") ||
             !info.Files.Any(file => file.Path == "BepInEx/plugins/io.github.xhayper.COTL_API/COTL_API.dll") ||
-            !info.Files.Any(file => file.Path == "BepInEx/plugins/FlockSharedCrusades/Flock.SharedCrusades.dll" && file.SHA256 == info.CompanionSHA256))
+            !info.Files.Any(file => file.Path == "BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll" && file.SHA256 == info.CompanionSHA256) ||
+            info.Files.Any(file => LegacyPlugins.Contains(file.Path, StringComparer.OrdinalIgnoreCase)))
             throw new InvalidDataException("Required mod components are missing.");
     }
 
@@ -134,6 +136,7 @@ internal static partial class Installer
                 { "Flock.dll", Path.Combine(plugins, @"Flock\Flock.dll") },
                 { "COTL_API.dll", Path.Combine(plugins, @"io.github.xhayper.COTL_API\COTL_API.dll") },
                 { "Flock.SharedCrusades.dll", Path.Combine(plugins, @"FlockSharedCrusades\Flock.SharedCrusades.dll") }
+                ,{ "COTL_MP_Steam.dll", Path.Combine(plugins, @"COTL_MP_Steam\COTL_MP_Steam.dll") }
             };
             foreach (string file in Directory.GetFiles(plugins, "*.dll", SearchOption.AllDirectories))
                 if (canonical.TryGetValue(Path.GetFileName(file), out string expected) && !string.Equals(file, expected, StringComparison.OrdinalIgnoreCase))
@@ -160,11 +163,17 @@ internal static partial class Installer
         string ownershipPath = Target(game, OwnershipName);
         CheckParents(game, ownershipPath);
         Ownership ownership = ReadOwnership(game);
+        bool sameProfile = ownership?.Profile == ProfileId;
         Directory.CreateDirectory(backup);
         string saves = savesOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"AppData\LocalLow\Massive Monster\Cult Of The Lamb\saves");
         progress("Backing up saves and existing mod files...");
         int saveCount = BackupTree(saves, Path.Combine(backup, "saves"));
         var targets = info.Files.Select(file => new Change { Relative = file.Path, File = Target(game, file.Path), Existed = File.Exists(Target(game, file.Path)) }).ToList();
+        foreach (string legacy in LegacyPlugins)
+        {
+            string path = Target(game, legacy); CheckParents(game, path);
+            if (File.Exists(path) || (sameProfile && ownership.Entries.Any(entry => entry.Path == legacy && entry.Removed))) targets.Add(new Change { Relative = legacy, File = path, Existed = File.Exists(path), Remove = true });
+        }
         targets.Add(new Change { Relative = "BepInEx/config/BepInEx.cfg", File = configPath, Existed = File.Exists(configPath) });
         targets.Add(new Change { Relative = OwnershipName, File = ownershipPath, Existed = File.Exists(ownershipPath) });
         foreach (Change change in targets)
@@ -192,6 +201,14 @@ internal static partial class Installer
                     if (count % 10 == 0 || count == info.Files.Count) progress("Installing mods: " + count + " / " + info.Files.Count + " files verified");
                 }
             }
+            int disabledCount = 0;
+            foreach (Change legacy in targets.Where(change => change.Remove))
+            {
+                written.Add(legacy);
+                if (File.Exists(legacy.File)) File.Delete(legacy.File);
+                progress("Disabled conflicting multiplayer plugin: " + Path.GetFileName(legacy.File));
+                testAfterWrite?.Invoke(info.Files.Count + ++disabledCount);
+            }
             Change configChange = targets[targets.Count - 2];
             Directory.CreateDirectory(Path.GetDirectoryName(configPath));
             written.Add(configChange);
@@ -199,11 +216,11 @@ internal static partial class Installer
             if (!File.ReadAllText(configPath).Contains("HideManagerGameObject = true")) throw new IOException("The startup fix could not be saved.");
             if (Hash(Path.Combine(game, Executable)) != executableHash) throw new IOException("The game executable changed during installation.");
             if (Machine(Path.Combine(game, "winhttp.dll")) != 0x8664) throw new IOException("The installed mod loader is not x64.");
-            var owned = new Ownership { GameFolder = game, Entries = new List<OwnedFile>() };
+            var owned = new Ownership { GameFolder = game, Profile = ProfileId, Entries = new List<OwnedFile>(), PreviousRecordFile = sameProfile ? ownership.PreviousRecordFile : File.Exists(ownershipPath) ? Target(Path.Combine(backup, "existing-files"), OwnershipName) : null, PreviousRecordSHA256 = sameProfile ? ownership.PreviousRecordSHA256 : File.Exists(ownershipPath) ? Hash(ownershipPath) : null };
             foreach (Change change in targets.Where(item => item.Relative != OwnershipName))
             {
-                var previous = ownership?.Entries.FirstOrDefault(item => item.Path == change.Relative);
-                owned.Entries.Add(new OwnedFile { Path = change.Relative, InstalledSHA256 = Hash(change.File), PreviousFile = previous != null ? previous.PreviousFile : change.Existed ? Target(Path.Combine(backup, "existing-files"), change.Relative) : null, PreviousSHA256 = previous != null ? previous.PreviousSHA256 : change.Existed ? Hash(Target(Path.Combine(backup, "existing-files"), change.Relative)) : null });
+                var previous = sameProfile ? ownership.Entries.FirstOrDefault(item => item.Path == change.Relative) : null;
+                owned.Entries.Add(new OwnedFile { Path = change.Relative, Removed = change.Remove, InstalledSHA256 = change.Remove ? null : Hash(change.File), PreviousFile = previous != null ? previous.PreviousFile : change.Existed ? Target(Path.Combine(backup, "existing-files"), change.Relative) : null, PreviousSHA256 = previous != null ? previous.PreviousSHA256 : change.Existed ? Hash(Target(Path.Combine(backup, "existing-files"), change.Relative)) : null });
             }
             written.Add(targets[targets.Count - 1]);
             File.WriteAllText(ownershipPath, Json.Serialize(owned), new UTF8Encoding(false));
@@ -258,5 +275,5 @@ internal static partial class Installer
         }
         return count;
     }
-    private sealed class Change { internal string Relative, File; internal bool Existed; }
+    private sealed class Change { internal string Relative, File; internal bool Existed, Remove; }
 }

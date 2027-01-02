@@ -1,0 +1,15 @@
+COTL MP Steam 0.1.0
+Author: infernodragon0
+Official download and description: https://www.nexusmods.com/cultofthelamb/mods/132
+
+This local test installer packages the user's supplied DLL without modifying it. The author requires permission for redistribution or modification. This test EXE is not published as a public Cult Together release.
+
+Includes BepInEx 5.4.23.5 x64 and COTL API 0.3.4. The game build must match 1.5.26.1060.
+
+Both PCs need matching mods. Host from a loaded save at the cult using the Multiplayer menu. The guest joins from the main menu or through Steam. Start the crusade on the host.
+
+Flock and Shared Crusades must be disabled for this test. Install and Repair back up their standard plugin DLLs and remove them from loading. Uninstall restores the earlier files when their backups are intact and they have not been replaced by the user.
+
+Startup was checked on the host PC. End-to-end online crusade gameplay has not yet been verified here. Use backed-up saves for testing. Only the host's save should persist progress.
+
+The host log contains warnings about missing OnEnable hooks on BlastPush, BarrierAbility and Vortex. Those ability paths still require live testing.

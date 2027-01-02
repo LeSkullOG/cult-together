@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>Cult-Together-Setup</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -30,6 +30,6 @@
     <EmbeddedResource Include="bundle.json" LogicalName="FlockSetup.Bundle.json" />
     <EmbeddedResource Include="ThirdParty/BepInEx-LICENSE.txt" LogicalName="FlockSetup.Licenses.BepInEx.txt" />
     <EmbeddedResource Include="ThirdParty/COTL_API-README.md" LogicalName="FlockSetup.Docs.CotlApi.txt" />
-    <EmbeddedResource Include="ThirdParty/Flock-INSTALL.md" LogicalName="FlockSetup.Docs.Flock.txt" />
+    <EmbeddedResource Include="ThirdParty/COTL-MP-INFO.txt" LogicalName="CultTogether.Docs.Multiplayer.txt" />
   </ItemGroup>
 </Project>

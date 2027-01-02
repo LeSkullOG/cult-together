@@ -43,7 +43,9 @@ internal static class SelfTests
             ModernSetup.ValidateUi();
             Check(true, "Modern UI loads embedded layout, styles, icon and named controls");
             string updateJson = "{\"tag_name\":\"v0.3.0\",\"html_url\":\"https://github.com/LeSkullOG/cult-together/releases/tag/v0.3.0\",\"assets\":[{\"name\":\"Cult-Together-Setup.exe\",\"state\":\"uploaded\",\"browser_download_url\":\"https://github.com/LeSkullOG/cult-together/releases/download/v0.3.0/Cult-Together-Setup.exe\"}]}";
+            updateJson = updateJson.Replace("\"tag_name\":", "\"body\":\"[profile:cotl-mp-steam]\",\"tag_name\":");
             Check(Updates.Parse(updateJson, new Version(0, 2, 0)).Available, "New stable release with Windows installer is offered");
+            Check(!Updates.Parse(updateJson.Replace("[profile:cotl-mp-steam]", "[profile:flock]"), new Version(0, 2, 0)).Available, "Updates for a different multiplayer profile are not offered");
             Check(!Updates.Parse(updateJson, new Version(0, 3, 0, 0)).Available, "Equivalent three-part and four-part versions are up to date");
             Check(!Updates.Parse(updateJson, new Version(0, 4, 0)).Available, "Update check never offers a downgrade");
             Check(!Updates.Parse(updateJson.Replace("Cult-Together-Setup.exe", "Other.exe"), new Version(0, 2, 0)).Available, "Release without a matching installer is not offered");
@@ -53,9 +55,10 @@ internal static class SelfTests
             Check(!Updates.Parse(updateJson.Replace("/releases/download/", "/other/download/"), new Version(0, 2, 0)).Available, "Unexpected installer download path is not offered");
             Reject(() => Updates.Parse("not JSON", new Version(0, 2, 0)), "Malformed update response is rejected");
             Check(Theme.Resource("FlockSetup.Licenses.BepInEx.txt").Contains("MIT License"), "Original BepInEx license is embedded");
-            Check(Theme.Resource("FlockSetup.Docs.CotlApi.txt").Length > 100 && Theme.Resource("FlockSetup.Docs.Flock.txt").Length > 100, "Original reference documents are embedded separately");
+            Check(Theme.Resource("FlockSetup.Docs.CotlApi.txt").Length > 100 && Theme.Resource("CultTogether.Docs.Multiplayer.txt").Length > 100, "Reference documents and multiplayer information are embedded separately");
             Check(info.Files.Count >= 30, "Embedded bundle contains all mod components");
             Check(info.Files.All(file => !file.Path.EndsWith("Assembly-CSharp.dll", StringComparison.OrdinalIgnoreCase) && !file.Path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)), "No game executable or game assemblies included");
+            Check(!info.Files.Any(file => Installer.LegacyPlugins.Contains(file.Path)), "New multiplayer bundle excludes Flock and Shared Crusades");
             foreach (string path in new[] { "../escape.dll", "BepInEx/../../escape.dll", @"C:\escape.dll", @"\\server\share\file.dll", "BepInEx//file.dll" })
                 Reject(() => Installer.Target(fixtureRoot, path), "Reject unsafe payload path: " + path);
             string config = "[Logging.Console]\r\nEnabled = true\r\n[Chainloader]\r\nHideManagerGameObject = false\r\n[Other]\r\nKeepMe = 123\r\n";
@@ -103,8 +106,8 @@ internal static class SelfTests
             Check(Installer.Inspect(game).Healthy, "Check my setup accepts a complete installation");
             string ownershipFile = Installer.Target(game, Installer.OwnershipName);
             Check(File.Exists(ownershipFile), "Installation records file ownership");
-            string flockFile = Installer.Target(game, "BepInEx/plugins/Flock/Flock.dll");
-            File.WriteAllText(flockFile, "corrupted mod");
+            string modFile = Installer.Target(game, "BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll");
+            File.WriteAllText(modFile, "corrupted mod");
             Check(!Installer.Inspect(game).Healthy, "Check my setup finds a changed plugin");
             string apiFile = Installer.Target(game, "BepInEx/plugins/io.github.xhayper.COTL_API/COTL_API.dll");
             File.Delete(apiFile);
@@ -113,7 +116,7 @@ internal static class SelfTests
             Check(Installer.Inspect(game).Healthy, "Repair restores missing and corrupted components");
             Check(File.ReadAllText(unrelated) == "keep unrelated mod" && File.ReadAllText(Path.Combine(saves, "slot_0.json")) == "save sentinel", "Repair preserves other mods and saves");
             string ownershipBefore = File.ReadAllText(ownershipFile);
-            File.WriteAllText(ownershipFile, ownershipBefore.Replace("BepInEx/plugins/Flock/Flock.dll", "../escape.dll"));
+            File.WriteAllText(ownershipFile, ownershipBefore.Replace("BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll", "../escape.dll"));
             Reject(() => Installer.Uninstall(game, _ => { }, backups, false), "Uninstall refuses an unsafe ownership path before changes");
             File.WriteAllText(ownershipFile, ownershipBefore);
             string originalLoaderBackup = Path.Combine(installed.BackupFolder, @"existing-files\winhttp.dll");
@@ -127,13 +130,31 @@ internal static class SelfTests
             Check(removed.Removed > 0 && removed.Restored > 0 && removed.Skipped.Count == 0, "Uninstall removes added files and restores prior files");
             Check(File.ReadAllText(Path.Combine(game, "winhttp.dll")) == "previous loader sentinel", "Uninstall retains original baseline through repeat installs and repair");
             Check(File.ReadAllText(configFile) == config, "Uninstall restores the original configuration");
-            Check(!File.Exists(flockFile) && !File.Exists(apiFile) && !File.Exists(ownershipFile), "Full uninstall removes owned plugins and ownership record");
+            Check(!File.Exists(modFile) && !File.Exists(apiFile) && !File.Exists(ownershipFile), "Full uninstall removes owned plugins and ownership record");
             Check(File.ReadAllText(unrelated) == "keep unrelated mod" && File.ReadAllText(Path.Combine(saves, "slot_0.json")) == "save sentinel" && Installer.Hash(Path.Combine(game, Installer.Executable)) == exeHash, "Uninstall leaves saves, unrelated mods and game executable untouched");
             Installer.Install(game, _ => { }, backups, saves, false);
-            File.WriteAllText(flockFile, "manually replaced plugin");
+            File.WriteAllText(modFile, "manually replaced plugin");
             var partialRemoval = Installer.Uninstall(game, _ => { }, backups, false);
-            Check(partialRemoval.Skipped.Contains("BepInEx/plugins/Flock/Flock.dll") && File.ReadAllText(flockFile) == "manually replaced plugin", "Uninstall keeps files changed after installation");
+            Check(partialRemoval.Skipped.Contains("BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll") && File.ReadAllText(modFile) == "manually replaced plugin", "Uninstall keeps files changed after installation");
             Check(File.Exists(ownershipFile), "Partial uninstall retains a record of kept files");
+            string migration = Path.Combine(fixtureRoot, "profile-migration"); Directory.CreateDirectory(migration); WriteExecutable(Path.Combine(migration, Installer.Executable), 0x8664);
+            string migrationAssembly = Installer.Target(migration, Installer.AssemblyPath); Directory.CreateDirectory(Path.GetDirectoryName(migrationAssembly)); File.Copy(managedAssembly, migrationAssembly);
+            foreach (string legacy in Installer.LegacyPlugins) { string legacyFile = Installer.Target(migration, legacy); Directory.CreateDirectory(Path.GetDirectoryName(legacyFile)); File.WriteAllText(legacyFile, "old plugin " + legacy); }
+            string oldRecord = new JavaScriptSerializer().Serialize(new { GameFolder = migration, Entries = new object[0] });
+            File.WriteAllText(Installer.Target(migration, Installer.OwnershipName), oldRecord);
+            Check(!Installer.Inspect(migration).Healthy, "Setup check detects an older conflicting multiplayer profile");
+            Reject(() => Installer.Install(migration, _ => { }, backups, saves, false, count => { if (count == info.Files.Count + 1) throw new IOException("Injected switch failure"); }), "Failed profile switch reports an error after disabling an old plugin");
+            Check(Installer.LegacyPlugins.All(path => File.ReadAllText(Installer.Target(migration, path)) == "old plugin " + path) && File.ReadAllText(Installer.Target(migration, Installer.OwnershipName)) == oldRecord, "Failed profile switch restores both old plugins and their record");
+            Installer.Install(migration, _ => { }, backups, saves, false);
+            Check(Installer.LegacyPlugins.All(path => !File.Exists(Installer.Target(migration, path))) && Installer.Inspect(migration).Healthy, "Profile switch disables both old multiplayer plugins and installs COTL MP Steam");
+            string migrationMod = Installer.Target(migration, "BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll");
+            File.WriteAllText(migrationMod, "manually changed multiplayer");
+            Reject(() => Installer.Uninstall(migration, _ => { }, backups, false), "Uninstall refuses to restore old multiplayer alongside a changed new multiplayer DLL");
+            Check(Installer.LegacyPlugins.All(path => !File.Exists(Installer.Target(migration, path))) && File.ReadAllText(migrationMod) == "manually changed multiplayer", "Blocked uninstall leaves the changed plugin and disabled old stack unchanged");
+            Installer.Install(migration, _ => { }, backups, saves, false);
+            Installer.Uninstall(migration, _ => { }, backups, false);
+            Check(Installer.LegacyPlugins.All(path => File.ReadAllText(Installer.Target(migration, path)) == "old plugin " + path), "Uninstall restores old multiplayer plugins after repairing the new profile");
+            Check(File.ReadAllText(Installer.Target(migration, Installer.OwnershipName)) == oldRecord, "Uninstall restores the previous profile's ownership record");
             string testExe = System.Reflection.Assembly.GetExecutingAssembly().Location;
             string digest = "sha256:" + Installer.Hash(testExe).ToLowerInvariant();
             Updates.VerifyDownload(testExe, digest, new FileInfo(testExe).Length);

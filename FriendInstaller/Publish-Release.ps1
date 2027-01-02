@@ -5,6 +5,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $workspaceDir = Split-Path -Parent $PSScriptRoot
 $installer = Join-Path $workspaceDir 'dist\Cult-Together-Setup.exe'
+$bundle = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'bundle.json') -Raw | ConvertFrom-Json
+if ($bundle.ProfileId -eq 'cotl-mp-steam' -and -not $bundle.PublicRedistributionAuthorized) { throw 'This is a local COTL MP Steam test bundle. Obtain the mod author''s redistribution permission before publishing it.' }
 $report = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'self-test-results.json') -Raw | ConvertFrom-Json
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
 if (-not $report.Passed -or $report.InstallerSHA256 -ne $hash) { throw 'Run the self-tests on the exact release EXE first.' }

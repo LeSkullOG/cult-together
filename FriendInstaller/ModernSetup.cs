@@ -48,7 +48,7 @@ internal sealed class ModernSetup
         Button("NavUpdates").Click += (s, e) => Navigate(1);
         Button("NavAbout").Click += (s, e) => Navigate(2);
         Navigate(0);
-        components.ItemsSource = new[] { new SetupRow { Name="BepInEx", Version="5.4.23.5 x64", Status="Not checked" }, new SetupRow { Name="COTL API", Version="0.3.4", Status="Not checked" }, new SetupRow { Name="Flock", Version="0.1.33", Status="Not checked" }, new SetupRow { Name="Shared Crusades", Version="0.1.2", Status="Not checked" } };
+        components.ItemsSource = new[] { new SetupRow { Name="BepInEx", Version="5.4.23.5 x64", Status="Not checked" }, new SetupRow { Name="COTL API", Version="0.3.4", Status="Not checked" }, new SetupRow { Name="COTL MP Steam", Version="0.1.0", Status="Not checked" } };
         folder.TextChanged += (s, e) => { ready = false; Button("Install").Content = "Install bundle"; Get<TextBlock>("HeroStatus").Text = "Check this installation before playing"; Get<System.Windows.Shapes.Ellipse>("ReadyDot").Fill = new SolidColorBrush(Color.FromRgb(166,160,172)); };
         Button("Browse").Click += (s, e) => { using (var dialog = new System.Windows.Forms.FolderBrowserDialog { Description="Select the folder containing Cult Of The Lamb.exe", ShowNewFolderButton=false }) { if (Directory.Exists(folder.Text)) dialog.SelectedPath=folder.Text; if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) folder.Text=dialog.SelectedPath; } };
         Button("Check").Click += async (s, e) => await Inspect();
@@ -142,7 +142,7 @@ internal sealed class ModernSetup
         var grid=new Grid{Margin=new Thickness(24)};grid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});grid.RowDefinitions.Add(new RowDefinition());
         var buttons=new WrapPanel{Margin=new Thickness(0,0,0,20)};grid.Children.Add(buttons);
         var text=new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};Grid.SetRow(text,1);grid.Children.Add(text);
-        string[] titles={"BepInEx license","COTL API README","Flock guide"};string[] sources={"FlockSetup.Licenses.BepInEx.txt","FlockSetup.Docs.CotlApi.txt","FlockSetup.Docs.Flock.txt"};
+        string[] titles={"BepInEx license","COTL API README","Multiplayer info"};string[] sources={"FlockSetup.Licenses.BepInEx.txt","FlockSetup.Docs.CotlApi.txt","CultTogether.Docs.Multiplayer.txt"};
         for(int i=0;i<titles.Length;i++) { string resource=sources[i];var button=new Button{Content=titles[i],Margin=new Thickness(0,0,10,0)};button.Click+=(s,e)=>text.Text=Theme.Resource(resource);buttons.Children.Add(button); }
         text.Text=Theme.Resource(sources[0]);dialog.Content=grid;dialog.ShowDialog();
     }

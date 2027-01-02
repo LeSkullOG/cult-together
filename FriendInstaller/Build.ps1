@@ -13,8 +13,7 @@ function Add-PayloadTree([string]$Source, [string]$Prefix) {
 }
 Add-PayloadTree (Join-Path $workspaceDir 'dependencies\BepInEx_win_x64_5.4.23.5') ''
 Add-PayloadTree (Join-Path $workspaceDir 'xhayper\plugins\io.github.xhayper.COTL_API') 'BepInEx\plugins\io.github.xhayper.COTL_API'
-Add-PayloadTree (Join-Path $workspaceDir 'Flock\BepInEx\plugins\Flock') 'BepInEx\plugins\Flock'
-Add-PayloadTree (Join-Path $workspaceDir 'dist\SharedCrusades-0.1.2-experimental\BepInEx\plugins\FlockSharedCrusades') 'BepInEx\plugins\FlockSharedCrusades'
+Add-PayloadTree (Join-Path $workspaceDir 'lookinto\COTL_MP_Steam') 'BepInEx\plugins\COTL_MP_Steam'
 if ($entries | Group-Object Path | Where-Object Count -gt 1) { throw 'Duplicate payload entries.' }
 Add-Type -AssemblyName System.IO.Compression
 $payloadFile = Join-Path $PSScriptRoot 'payload.zip'
@@ -28,10 +27,13 @@ try {
         try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose(); $inputStream.Dispose() }
     }
 } finally { $zip.Dispose(); $zipStream.Dispose() }
-$installedCompanion = Join-Path $GameFolder 'BepInEx\plugins\FlockSharedCrusades\Flock.SharedCrusades.dll'
-$companion = $entries | Where-Object Path -eq 'BepInEx/plugins/FlockSharedCrusades/Flock.SharedCrusades.dll'
+$installedCompanion = Join-Path $GameFolder 'BepInEx\plugins\COTL_MP_Steam\COTL_MP_Steam.dll'
+$companion = $entries | Where-Object Path -eq 'BepInEx/plugins/COTL_MP_Steam/COTL_MP_Steam.dll'
+if ($companion.SHA256 -ne 'DD3BEC04E6CE9E025E6E11AD3BD2EB6EFE27E85EDDA8F056B02F1055ED00E390') { throw 'The inspected COTL MP Steam DLL changed.' }
 if ((Test-Path -LiteralPath $installedCompanion) -and $companion.SHA256 -ne (Get-FileHash -LiteralPath $installedCompanion).Hash) { throw 'Installer companion differs from the installed host companion.' }
 $manifest = [pscustomobject]@{
+    ProfileId='cotl-mp-steam'
+    PublicRedistributionAuthorized=$false
     GameVersion='1.5.26.1060'
     GameAssemblySHA256=(Get-FileHash -LiteralPath (Join-Path $GameFolder 'Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll')).Hash
     CompanionSHA256=$companion.SHA256
