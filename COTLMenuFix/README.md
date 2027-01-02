@@ -8,4 +8,4 @@ The original hub disables its parent CanvasGroup, then restores interaction in a
 
 Build: `dotnet build COTLMenuFix/COTLMenuFix.csproj -c Release`. Install `CultTogether.MenuFix.dll` under `BepInEx/plugins/CultTogetherMenuFix` with the game closed. Restart is required. Both online players should use matching mods, including this companion, because the multiplayer mod checks plugin hashes.
 
-The close-control path and mouse Resume passed a live solo test with version 0.1.0. Reopening the hub worked. Escape did not dismiss the original hub, motivating the 0.1.1 fallback. Verify Escape and repeated close/resume again after installing 0.1.1. Online hosting remains unverified.
+The close-control path and mouse Resume passed a live solo test with version 0.1.0. Reopening the hub worked. Escape did not dismiss the original hub, motivating the 0.1.1 fallback. Version 0.1.1 is now installed and matches the 0.4.1 installer. Its Escape fallback has not been tested in-game; the game was left closed at the user's request. Online hosting remains unverified.

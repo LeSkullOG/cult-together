@@ -8,9 +8,10 @@
   "RepeatedOpeningAndClosing": true,
   "GameplayResumed": true,
   "OriginalEscapeDismissalWorked": false,
-  "StagedFixVersion": "0.1.1",
-  "StagedEscapeFallbackLiveTested": false,
   "InstallerVersion": "0.4.1",
   "InstallerChecks": 108,
-  "OnlineSessionTested": false
+  "OnlineSessionTested": false,
+  "InstalledFixVersion": "0.1.1",
+  "InstalledFixSHA256": "234D70B364DE78294FC45FE49EF89164CA11E31071203E9EB9C9567CE1AFD249",
+  "EscapeFallbackLiveTested": false
 }

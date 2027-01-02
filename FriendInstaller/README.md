@@ -13,3 +13,17 @@ Setup checks verify files and startup settings without changing them. Updates sh
 The DLL is unchanged. This EXE is for local testing and is not uploaded publicly: the mod author requires redistribution permission. The public release publisher rejects this test bundle. See the root README for required local build inputs and SIGNING.md for the prepared signing workflow; a trusted certificate is still needed.
 
 Startup succeeded with no BepInEx errors. Warnings for missing OnEnable hooks on BlastPush, BarrierAbility and Vortex remain. Online crusade gameplay still needs two-PC testing.
+
+## Building locally
+
+Requires Windows, PowerShell 7, the .NET SDK and the matching installed Steam game. Prepare these local inputs (excluded from Git):
+
+- BepInEx x64 5.4.23.5 in `dependencies/BepInEx_win_x64_5.4.23.5`, with the loader installed in the game folder for the menu-fix project's references.
+- COTL API 0.3.4 and assets in `xhayper/plugins/io.github.xhayper.COTL_API`.
+- The authorized COTL MP Steam download in `lookinto/COTL_MP_Steam`, including its DLL and localization file.
+
+Run `FriendInstaller/Build.ps1 -GameFolder <game-folder>`. It builds the separate menu fix and produces `dist/Cult-Together-Setup.exe`. The current test profile requires the exact inspected multiplayer DLL hash.
+
+Run the EXE with `--self-test --report <absolute-json-path> --game-assembly <absolute-Assembly-CSharp.dll-path>` and wait for completion. The current binary passed 108 checks. `COTLMenuFix/Verify.ps1` separately verifies the original menu hook layout and the companion's restoration/Escape methods.
+
+Menu Fix 0.1.1 is installed on the host and bundled in setup 0.4.1. The preceding 0.1.0 close-control/mouse-Resume path passed live testing. The new Escape fallback still needs an in-game check.
